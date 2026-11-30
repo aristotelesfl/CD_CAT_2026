@@ -14,8 +14,9 @@ A análise considera a UF do acidente, independentemente da localização do emp
 | 4 | Quais partes do corpo são mais atingidas nos acidentes de trabalho? | **Parte do corpo atingida:** comparar as categorias registradas, incluindo categorias desconhecidas ou múltiplas quando presentes. |
 | 5 | Existe diferença entre a data do acidente e a emissão da CAT? | **Datas do acidente e de emissão:** calcular o intervalo em dias, apresentar sua distribuição e mediana, e investigar datas inválidas ou intervalos negativos. |
 | 6 | Como os registros variaram ao longo do primeiro semestre de 2026? | **Data do acidente:** apresentar contagens mensais de janeiro a junho e discutir possíveis efeitos de atrasos de registro e cobertura. |
+| 7 | Quais setores econômicos e tipos de acidente concentram os registros com óbito? | Cruzar a indicação de óbito com a seção da CNAE do empregador e o tipo de acidente. Apresentar as contagens e as proporções entre as CATs. |
 
-As respostas devem apresentar evidências quantitativas ou visuais, com denominadores e quantidade de registros considerados. Resultados existentes nos notebooks são preliminares e devem ser reproduzidos após a definição e validação dos tratamentos da base.
+Os resultados da análise exploratória incluem tabelas e gráficos com as contagens e os denominadores utilizados.
 
 ## Dados
 
@@ -31,18 +32,17 @@ Os CSVs de CAT usam ponto e vírgula e são compatíveis com leitura `latin-1`; 
 1. Ler os seis arquivos, preservar sua origem e aplicar o recorte de UF do acidente Ceará e data do acidente no primeiro semestre.
 2. Examinar cabeçalhos repetidos, consistência das datas, valores ausentes e não classificados e possíveis repetições entre arquivos. Comparar resultados antes e depois de qualquer tratamento de linhas idênticas e documentar as decisões.
 3. Associar códigos aos dicionários para recuperar rótulos completos, preservando as descrições originais e verificando cobertura, ambiguidades e quantidade de linhas antes e depois das junções.
-4. Responder às seis perguntas com tabelas, gráficos e interpretações fundamentadas, identificando limitações e questões em aberto.
-5. Prever a categoria registrada em **Parte Corpo Atingida** para cada CAT. A atividade 02 examina quais campos do primeiro relato ajudam a distinguir as classes e compara formas de reduzir as entradas. A atividade 03 compara classificadores e avalia as classes nos acidentes de junho. [Preparação dos dados](atividades/02_pre_processamento_reducao.md) e [avaliação dos modelos](atividades/03_modelos_supervisionados.md).
+4. Responder às perguntas com tabelas, gráficos e interpretações fundamentadas, identificando limitações e questões em aberto.
+5. Preparar as entradas para estimar se a CAT indica óbito. A atividade 02 usa tipo de acidente, agente causador, parte do corpo atingida, natureza da lesão e sexo. Faz uma única divisão aleatória 80/20 da base deduplicada do semestre, estratificada por indicação de óbito. O treino tem 5.760 CATs (22 óbitos) e o teste tem 1.441 (5 óbitos).
+6. Comparar modelos e representações em cinco partições de validação cruzada estratificada dentro do conjunto de treino. Reservar o conjunto de teste para a avaliação final.
 
 ## Notebooks e organização
 
-- [Modelos supervisionados](03_modelos_supervisionados.ipynb) compara KNN, árvore de decisão, Random Forest e MLP. O [relatório da atividade 03](relatorio_modelos_supervisionados.md) apresenta a escolha na validação temporal e o teste de junho.
-- [Pré-processamento e redução de dimensionalidade](02_pre_processamento_reducao.ipynb) prepara a classificação de parte do corpo atingida. O [relatório da atividade 02](relatorio_pre_processamento_reducao.md) explica a escolha das entradas e compara as reduções.
-- [`CAT2026.ipynb`](CAT2026.ipynb): análise exploratória iniciada, incluindo conferência dos arquivos, localização, período, repetições e algumas distribuições.
-- [`main.ipynb`](main.ipynb): exploração anterior; aponta para uma pasta removida, omite maio e usa outro recorte geográfico. Precisa ser adaptado antes de ser reutilizado.
-- [`atividades/README.md`](atividades/README.md): plano detalhado, decisões de dados e critérios compartilhados das atividades.
+- **01 — Análise exploratória.** Examina a cobertura dos arquivos, o efeito das repetições e o perfil das CATs, incluindo os registros com óbito. [Notebook 01](01_analise_exploratoria.ipynb) · [Relatório exploratório](relatorio_analise_exploratoria.md)
+- **02 — Pré-processamento e redução de dimensionalidade.** Compara formas de reduzir os 228 indicadores one-hot e gera os CSVs categóricos de treino e teste. [Notebook 02](02_pre_processamento.ipynb) · [Relatório de pré-processamento](relatorio_pre_processamento_reducao.md) · [CSV de treino](datasets/processados/treino.csv) · [CSV de teste](datasets/processados/teste.csv)
+- **03 — Modelos supervisionados.** Compara KNN, árvore de decisão, Random Forest e MLP e avalia o modelo selecionado no conjunto de teste. [Notebook 03](03_modelos_supervisionados.ipynb) · [Relatório dos modelos](relatorio_modelos_supervisionados.md)
 
-As atividades 01 e 02 usam caminhos relativos à raiz do projeto. Os respectivos relatórios descrevem o ambiente de execução. Os notebooks exploratórios anteriores incluem caminhos do Google Colab/Google Drive.
+Execute os notebooks na raiz do projeto, na ordem 01, 02 e 03. As dependências estão em [`requirements.txt`](requirements.txt). Os guias em [atividades/](atividades/) registram o planejamento anterior para classificação da parte do corpo atingida.
 
 ## Limites de interpretação
 

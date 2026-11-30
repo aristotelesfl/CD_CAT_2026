@@ -37,7 +37,7 @@ A remoção de duplicatas foi uma decisão de preparação da base. Sem um ident
 
 No agente causador, descrições truncadas foram comparadas com o dicionário disponível no projeto. A associação ao código foi realizada quando havia uma correspondência única. Ausências, ambiguidades e descrições sem correspondência receberam a categoria `Desconhecido`. A situação de cada associação foi mantida na variável de auditoria `resultado_agente`.
 
-Os códigos `000000` na CBO e `0000` na CNAE também foram tratados como desconhecidos. Nas três entradas utilizadas pelo one-hot, foram removidos espaços nas extremidades dos textos, e valores vazios ou ausentes foram preenchidos com `Desconhecido`.
+Os códigos `000000` na CBO e `0000` na CNAE também foram tratados como desconhecidos. Nas cinco entradas utilizadas pelo one-hot, foram removidos espaços nas extremidades dos textos, e valores vazios ou ausentes foram preenchidos com `Desconhecido`.
 
 ### 3.3. Definição do alvo e das entradas
 
@@ -52,23 +52,29 @@ A revisão inicial dos atributos considerou a função de cada campo, sua divers
 | CID-10 e sua descrição | Exclusão considerando um cenário de previsão anterior à disponibilidade do diagnóstico |
 | Descrições de CBO e CNAE | Exclusão das descrições associadas aos códigos mantidos |
 
-Essa revisão produziu uma tabela com 18 colunas, incluindo o alvo. Após a separação de `Indica Óbito Acidente`, restaram 17 atributos candidatos. Para os experimentos de redução, foram escolhidas três entradas categóricas.
+Essa revisão produziu uma tabela com 18 colunas, incluindo o alvo. Após a separação de `Indica Óbito Acidente`, restaram 17 atributos candidatos. Para os experimentos de redução, foram escolhidas cinco entradas categóricas.
 
 | Entrada | Informação representada |
 |---|---|
 | Tipo do Acidente | Categoria registrada como típico, trajeto ou doença |
 | Agente Causador Acidente | Código associado ao agente causador ou categoria desconhecida |
-| Tipo de Empregador | Categoria de identificação do empregador |
+| Parte Corpo Atingida | Região do corpo registrada na CAT |
+| Natureza da Lesão | Categoria da lesão registrada na CAT |
+| Sexo | Sexo registrado na CAT |
 
-A escolha dessas três entradas define o alcance das comparações. Sua utilização pressupõe que estejam disponíveis no momento da previsão. Essa hipótese deve ser verificada antes de uma aplicação operacional.
+O tipo de empregador ficou fora da seleção final pela baixa diversidade. A categoria `Cnpj/Cgc` abrange 7.194 dos 7.201 registros (99,90%) e todos os 27 óbitos.
+
+O cenário de triagem pressupõe que as cinco entradas, inclusive a parte do corpo atingida e a natureza da lesão, estejam disponíveis no relato inicial. Essa hipótese deve ser verificada antes de uma aplicação operacional.
 
 ### 3.4. Divisão e codificação dos dados
 
-Foi realizada uma divisão aleatória estratificada, com 80% dos registros no treino, 20% no teste e `random_state=42`. A estratificação preservou aproximadamente a proporção das classes. As análises por tipo de acidente e agente causador foram realizadas no treino.
+Os seis meses foram reunidos antes de uma única divisão aleatória da base deduplicada, com 80% dos registros no treino, 20% no teste e `random_state=42`. A estratificação pelo campo `Indica Óbito Acidente` preservou aproximadamente a proporção das classes nos dois conjuntos. As análises por tipo de acidente e agente causador foram realizadas no treino.
 
-O one-hot encoding criou uma coluna binária para cada categoria aprendida no treino. Por exemplo, `Tipo do Acidente_Trajeto` assume valor 1 quando o registro é de trajeto e 0 nos demais registros. Esse procedimento gerou 163 indicadores a partir das três entradas.
+O one-hot encoding criou uma coluna binária para cada categoria aprendida no treino. Por exemplo, `Tipo do Acidente_Trajeto` assume valor 1 quando o registro é de trajeto e 0 nos demais registros. Esse procedimento gerou 228 indicadores a partir das cinco entradas.
 
 O encoder foi ajustado no treino e aplicado ao teste com `handle_unknown="ignore"`. Uma categoria encontrada apenas no teste é representada por zeros no bloco de indicadores do atributo correspondente. As matrizes foram convertidas em DataFrames densos para facilitar a apresentação dos nomes das colunas e a aplicação do procedimento didático de PCA.
+
+Ao final, o notebook exporta as cinco entradas em formato categórico e o alvo para a etapa supervisionada. Os CSVs preservam a divisão de treino e teste e permitem reajustar a codificação nas partições de validação cruzada. [CSV de treino](datasets/processados/treino.csv) · [CSV de teste](datasets/processados/teste.csv)
 
 ### 3.5. Métodos de seleção
 
@@ -125,53 +131,51 @@ No treino, os acidentes de trajeto reuniram 12 óbitos em 1.373 registros, aprox
 
 ### 4.2. Dimensão das representações
 
-A tabela compara a quantidade de colunas de cada representação. A redução percentual foi calculada em relação aos 163 indicadores iniciais.
+A tabela compara a quantidade de colunas de cada representação. A redução percentual foi calculada em relação aos 228 indicadores iniciais.
 
 | Representação | Colunas resultantes | Redução da dimensão |
 |---|---:|---:|
-| One-hot completo | 163 | 0,00% |
-| Após filtro de variância | 163 | 0,00% |
-| Qui-quadrado | 50 | 69,33% |
-| Informação mútua | 50 | 69,33% |
-| Interseção dos filtros | 49 | 69,94% |
-| Wrapper | 8 | 95,09% |
-| Método embutido | 10 | 93,87% |
-| PCA com retenção de 90% | 142 | 12,88% |
+| One-hot completo | 228 | 0,00% |
+| Após filtro de variância | 228 | 0,00% |
+| Qui-quadrado | 50 | 78,07% |
+| Informação mútua | 50 | 78,07% |
+| Interseção dos filtros | 47 | 79,39% |
+| Wrapper | 8 | 96,49% |
+| Método embutido | 11 | 95,18% |
+| PCA com retenção de 90% | 187 | 17,98% |
 
-Todos os indicadores apresentaram variância positiva no treino. O filtro com limiar zero manteve as 163 colunas, permitindo que categorias raras continuassem participando das demais seleções.
+Todos os indicadores apresentaram variância positiva no treino. O filtro com limiar zero manteve as 228 colunas, permitindo que categorias raras continuassem participando das demais seleções.
 
 ### 4.3. Qui-quadrado, informação mútua e interseção
 
-O maior escore de qui-quadrado foi obtido pelo indicador de medicamento em geral, código `305068300`. A categoria reuniu apenas três registros e um óbito. O alto escore decorre da diferença entre a contagem observada e a esperada em uma base com baixa frequência de óbito.
+Os indicadores de crânio e lesões múltiplas tiveram os maiores escores de qui-quadrado. A categoria de medicamento em geral, código `305068300`, também ficou entre as primeiras posições, com três registros e um óbito.
 
 | Indicador | Registros no treino | Óbitos | Escore qui-quadrado |
 |---|---:|---:|---:|
+| Crânio | 31 | 6 | 293,2855 |
+| Lesões múltiplas | 105 | 7 | 108,9992 |
 | Medicamento em geral | 3 | 1 | 85,6112 |
-| Edifício ou estrutura, código `302050900` | 22 | 1 | 10,0231 |
-| Acidente de trajeto | 1.373 | 12 | 8,7369 |
-| Agente do acidente inexistente | 92 | 2 | 7,7644 |
-| Veículo, código `303075900` | 336 | 4 | 5,7729 |
+| Abdome | 16 | 2 | 61,7515 |
+| Concussão cerebral | 20 | 2 | 48,6257 |
 
 A leitura conjunta dos escores e das contagens evidencia que as associações têm suportes amostrais distintos. No caso de medicamento em geral, a posição no ranking depende de um único registro com óbito.
 
-Na informação mútua, o indicador de trajeto ocupou a primeira posição, seguido por medicamento em geral e acidente típico. A ordem diferiu daquela obtida pelo qui-quadrado, embora os conjuntos selecionados tenham sido muito semelhantes.
+Na informação mútua, crânio e lesões múltiplas também ocuparam as duas primeiras posições, seguidos pelo indicador de tórax.
 
-Os dois métodos compartilharam 49 dos 50 indicadores escolhidos. O qui-quadrado incluiu adicionalmente o indicador de chão, código `302010550`, enquanto a informação mútua incluiu o de bicicleta, código `303075100`. A interseção com o filtro de variância produziu uma representação com 49 indicadores.
+Os dois métodos compartilharam 47 dos 50 indicadores escolhidos. Cada filtro selecionou três indicadores exclusivos. Todos os 47 indicadores em comum passaram pelo filtro de variância e compuseram a representação por interseção.
 
 ### 4.4. Wrapper, árvore e concordância entre métodos
 
-O Wrapper selecionou os três indicadores de tipo do acidente e cinco indicadores de agente causador. Estes correspondem a rua ou estrada, calçada ou caminho para pedestre, escada permanente, chão e agente do acidente inexistente.
+O Wrapper selecionou oito indicadores. Quatro descrevem a parte do corpo atingida (cabeça, cabeça com partes múltiplas, crânio e tórax). Os outros quatro correspondem a doença, agente causador de código `303075200`, contusão ou esmagamento e sexo masculino.
 
-A árvore do método embutido utilizou dez indicadores. Acidente de trajeto apresentou a maior importância, com valor aproximado de 0,332, seguido por agente do acidente inexistente, piso de veículo e edifício ou estrutura. Essas importâncias descrevem a participação relativa dos atributos nas reduções de impureza obtidas por essa árvore.
+A árvore do método embutido utilizou 11 indicadores. Os maiores valores de importância foram os de crânio (0,255), lesões múltiplas (0,236) e outras lesões (0,210). Essas importâncias descrevem a participação relativa dos indicadores nas reduções de impureza obtidas por essa árvore.
 
 Quatro indicadores foram escolhidos por qui-quadrado, informação mútua, Wrapper e método embutido.
 
-- Acidente de trajeto.
-- Acidente típico.
-- Calçada ou caminho para pedestre.
-- Agente do acidente inexistente.
-
-Os indicadores de tipo de empregador ficaram fora das quatro seleções. No treino, CNPJ/CGC estava presente em 5.755 dos 5.760 registros, indicando pequena diversidade desse atributo na amostra utilizada.
+- Doença.
+- Agente causador de código `303075200`.
+- Crânio.
+- Sexo masculino.
 
 ### 4.5. PCA e variância explicada
 
@@ -179,31 +183,31 @@ A quantidade de componentes necessária para atingir cada limite de variância a
 
 | Limite de variância acumulada | Componentes necessárias |
 |---|---:|
-| Pelo menos 85% | 134 |
-| Pelo menos 90% | 142 |
-| Pelo menos 95% | 150 |
+| Pelo menos 85% | 173 |
+| Pelo menos 90% | 187 |
+| Pelo menos 95% | 201 |
 
-A representação escolhida produziu 142 componentes e preservou 90,15% da variância da matriz padronizada. A redução de dimensão foi de 12,88%. Esse resultado mostra que a variação está distribuída entre muitas componentes.
+A representação escolhida produziu 187 componentes e preservou 90,31% da variância da matriz padronizada. A redução de dimensão foi de 17,98%.
 
-A primeira componente explicou aproximadamente 1,54% da variância e apresentou coeficientes destacados para acidente típico e trajeto, com sinais opostos, além de agentes relacionados a veículos e vias. A segunda explicou aproximadamente 1,38% e apresentou pesos destacados para tipo de empregador.
+A primeira componente explicou aproximadamente 1,46% da variância. Entre os maiores pesos estão os indicadores de acidente classificado como doença, doença sem outra classificação, sistema nervoso e acidente típico. A segunda explicou aproximadamente 1,39%, com pesos destacados para trajeto, acidente típico, agente de código `303075200` e sexo.
 
-Juntas, as duas primeiras componentes preservaram 2,92% da variância padronizada. Na projeção bidimensional, os registros com óbito apareceram sobrepostos a registros sem óbito. A pequena proporção de variância representada limita as conclusões sobre a estrutura completa dos dados a partir desse gráfico.
+Juntas, as duas primeiras componentes preservaram 2,85% da variância padronizada. Na projeção bidimensional, os registros com óbito apareceram sobrepostos a registros sem óbito. A pequena proporção de variância representada limita as conclusões sobre a estrutura completa dos dados a partir desse gráfico.
 
 ## 5. Discussão
 
 ### 5.1. Redução de dimensão e escolha de uma representação
 
-Os métodos de seleção produziram representações mais compactas, conservando o significado dos indicadores escolhidos. A interseção reduziu a matriz para 49 colunas e apresentou forte concordância entre os dois filtros supervisionados. Wrapper e árvore produziram subconjuntos menores, com critérios que consideram a utilização conjunta dos indicadores.
+Os métodos de seleção produziram representações mais compactas, conservando o significado dos indicadores escolhidos. Dos métodos que consideram os indicadores em conjunto, o Wrapper reteve 8 colunas e a árvore reteve 11.
 
 A quantidade de colunas deve ser interpretada junto aos parâmetros. Os filtros foram configurados para selecionar 50 indicadores, e o Wrapper foi configurado para selecionar oito. A dimensão obtida por essas técnicas reflete esses limites. A capacidade de preservar informação útil para identificar óbitos depende da avaliação preditiva de cada representação.
 
-O PCA com padronização exigiu 142 componentes para atingir a retenção proposta. Essa configuração ofereceu uma redução menor de dimensão e gerou colunas cujo significado é descrito por combinações de indicadores. A padronização do one-hot contribui para dar participação relativa às categorias raras e ajuda a contextualizar a distribuição da variância por muitas componentes.
+Entre os métodos que reduziram a matriz, o PCA produziu a representação com mais colunas. Suas componentes combinam indicadores padronizados, o que dificulta a interpretação direta. A padronização dá mais peso relativo às categorias raras e ajuda a contextualizar a distribuição da variância entre muitas componentes.
 
 ### 5.2. Categorias raras e interpretação das associações
 
 A categoria de medicamento em geral exemplifica a sensibilidade dos rankings a poucos registros. Seu escore elevado de qui-quadrado foi sustentado por um óbito em três observações. A estabilidade dessa associação depende de sua avaliação em outras partições e amostras.
 
-Trajeto apresentou uma associação observada em um grupo maior, com 12 óbitos em 1.373 registros do treino, e foi destacado pelos diferentes métodos. Esse resultado justifica sua discussão como característica relevante para a classificação no recorte estudado. Uma explicação causal exige investigação específica sobre os acidentes, os registros e os possíveis fatores associados.
+Trajeto apresentou uma associação observada em um grupo maior e foi selecionado por qui-quadrado e informação mútua. Uma explicação causal exige investigação específica sobre os acidentes, os registros e os possíveis fatores associados.
 
 O tratamento das descrições truncadas também influencia as entradas. A categoria `Desconhecido` reuniu situações de ausência, ambiguidade e falta de correspondência ao dicionário. Essa decisão preservou os registros, mas agregou situações potencialmente diferentes em um mesmo indicador.
 
@@ -213,12 +217,16 @@ A amostra contém 27 registros com óbito, dos quais 22 ficaram no treino e cinc
 
 Average precision resume a relação entre precisão e recall ao variar o limiar de decisão. O recall de Sim indica a fração dos óbitos identificados em um limiar escolhido. A precisão e a contagem de falsos positivos ajudam a interpretar quantos alertas gerados correspondem a registros com óbito.
 
-A comparação preditiva entre todas as representações ainda está pendente nesta versão do notebook. A validação interna do Wrapper foi utilizada para escolher seu subconjunto. Para estimar o desempenho das representações, o procedimento deve reajustar o one-hot, os seletores e, quando aplicável, a padronização e o PCA dentro do treino de cada fold, usando partições e classificador comparáveis. O teste deve ser utilizado na avaliação final do procedimento escolhido.
+O notebook 03 comparou o one-hot completo, o qui-quadrado, a informação mútua, o método embutido e o PCA. A codificação e as reduções foram reajustadas dentro do treino de cada uma das cinco partições da validação cruzada estratificada. O conjunto de teste foi reservado para a avaliação final. [Relatório dos modelos](relatorio_modelos_supervisionados.md)
 
 Com cinco óbitos no teste, a identificação de um caso adicional altera o recall em 20 pontos percentuais. Esse tamanho amostral exige considerar a variação dos resultados ao interpretar diferenças entre métodos.
 
 ### 5.4. Alcance dos resultados desta etapa
 
-A preparação produziu uma base com 7.201 registros e matrizes consistentes de treino e teste. O experimento documentou o tratamento das ausências e ambiguidades, explicitou as três entradas utilizadas e gerou diferentes representações para a etapa de classificação.
+A preparação produziu as bases categóricas de treino e teste, documentou o tratamento de ausências e ambiguidades e comparou as dimensões e os indicadores das diferentes representações.
 
-A concordância dos filtros, a presença de trajeto entre os indicadores destacados e a redução limitada obtida pelo PCA padronizado constituem os principais resultados observados. As conclusões se aplicam ao recorte de CATs do Ceará, às entradas escolhidas, à divisão aleatória estratificada e aos parâmetros registrados. A definição da representação final depende da comparação de seu desempenho na identificação de óbitos.
+As conclusões se aplicam ao recorte de CATs do Ceará, às entradas escolhidas, à divisão aleatória estratificada e aos parâmetros registrados.
+
+## 6. Como reproduzir
+
+Na raiz do projeto, instale as dependências com `python -m pip install -r requirements.txt`. Abra o Jupyter e execute as células do notebook 02 em ordem para reproduzir tabelas, gráficos e CSVs. O ambiente de referência da modelagem usa Python 3.12.3. [Dependências](requirements.txt) · [Notebook 02](02_pre_processamento.ipynb)
